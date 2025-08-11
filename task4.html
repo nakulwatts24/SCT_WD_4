@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Colorful To-Do — Categories & Subtasks (Full)</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg1: #0c1020;
+    --panel: linear-gradient(180deg,#0f1724,#06101a);
+    --muted: #9aa4b2;
+    --card: rgba(255,255,255,0.02);
+    --radius: 12px;
+    --accent-grad: linear-gradient(90deg,#06b6d4,#7c3aed);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:
+      radial-gradient(circle at 10% 10%, rgba(124,58,237,0.06), transparent 12%),
+      radial-gradient(circle at 95% 85%, rgba(6,182,212,0.04), transparent 12%),
+      var(--bg1);
+    color:#e8eef6;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:28px;
+  }
+
+  .app {
+    width:100%;
+    max-width:1200px;
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:20px;
+  }
+
+  .panel {
+    background: var(--panel);
+    padding:18px;
+    border-radius:var(--radius);
+    box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+  }
+
+  header h1{ margin:0; font-size:1.2rem }
+  .muted{ color:var(--muted); font-size:0.9rem }
+
+  /* Category bar (top of left panel) */
+  .category-bar { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px }
+  .cat-chip {
+    display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px;
+    background: rgba(255,255,255,0.02); color:var(--muted); cursor:pointer; font-weight:700;
+  }
+  .cat-chip.active{ background: var(--accent-grad); color:#021019; box-shadow: 0 8px 22px rgba(0,0,0,0.5) }
+  .cat-dot{ width:12px; height:12px; border-radius:50%; border:2px solid rgba(0,0,0,0.12) }
+
+  /* Add form */
+  .add-form { display:flex; flex-direction:column; gap:8px; margin-top:14px }
+  .input, textarea, select {
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border: none;
+    background: rgba(255,255,255,0.03);
+    color:inherit;
+    outline: none;
+    font-size:0.95rem;
+  }
+  textarea { min-height:80px; resize:vertical; padding-top:10px }
+  .row { display:flex; gap:8px; align-items:center }
+  .btn { background: linear-gradient(90deg,#06b6d4,#7c3aed); color:#021019; border:0; padding:10px 14px; border-radius:10px; font-weight:800; cursor:pointer }
+  .btn.ghost { background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); font-weight:700 }
+  .small { padding:8px 10px; font-size:0.9rem }
+
+  /* Category list in left panel */
+  .cats-list { margin-top:12px; display:flex; flex-direction:column; gap:8px }
+  .cat-row { display:flex; justify-content:space-between; align-items:center; padding:8px; border-radius:10px; background: rgba(255,255,255,0.01) }
+  .cat-row .left { display:flex; gap:8px; align-items:center }
+  .cat-actions { display:flex; gap:6px }
+
+  /* Right panel: tasks */
+  .top-controls { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px }
+  .view-btn { background:transparent; border-radius:999px; padding:8px 10px; border:1px solid rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; font-weight:700 }
+  .view-btn.active { background:var(--accent-grad); color:#021019 }
+  .sort-select { width:200px; }
+
+  .list-panel { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:12px; border-radius:10px; min-height:320px; max-height:70vh; overflow:auto }
+
+  .category-section { margin-bottom:14px; border-radius:10px; overflow:hidden; border:1px solid rgba(255,255,255,0.02) }
+  .category-header {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+  }
+  .category-title { display:flex; gap:10px; align-items:center; font-weight:800 }
+  .collapse-btn { background:transparent; border:0; color:var(--muted); cursor:pointer }
+
+  .task {
+    display:flex; gap:10px; align-items:flex-start; padding:10px; border-radius:10px; margin:8px; background: rgba(255,255,255,0.01);
+  }
+  .leftcol { display:flex; flex-direction:column; gap:8px; align-items:center; width:46px; flex:0 0 46px }
+  .chk { width:22px; height:22px; border-radius:6px; background:rgba(255,255,255,0.02); display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:800 }
+  .chk.checked { background:#16a34a; color:#021019 }
+
+  .task .content { flex:1 }
+  .task .title { font-weight:800; font-size:1rem }
+  .meta { color:var(--muted); font-size:0.85rem; margin-top:8px; display:flex; gap:8px; flex-wrap:wrap }
+
+  .action-btn { background:transparent; border:0; color:var(--muted); cursor:pointer; padding:6px; border-radius:8px }
+  .action-btn:hover { background: rgba(255,255,255,0.02) }
+
+  .subtasks { margin-top:10px; display:flex; flex-direction:column; gap:6px; padding-left:8px }
+  .subtask { display:flex; gap:8px; align-items:center; padding:6px; border-radius:8px; background: rgba(255,255,255,0.01) }
+  .subtask .chk { width:18px; height:18px }
+
+  .task.completed { opacity:0.6; text-decoration:line-through }
+
+  @media (max-width:980px){
+    .app{ grid-template-columns: 1fr; padding:12px }
+  }
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Colorful To-Do with categories and subtasks">
+    <!-- LEFT PANEL -->
+    <aside class="panel" aria-label="Add & manage categories">
+      <header>
+        <h1>Colorful To-Do</h1>
+        <div class="muted">Categories • Tasks • Subtasks</div>
+      </header>
+
+      <div style="margin-top:12px">
+        <div class="muted" style="font-size:0.9rem">Filter by category</div>
+        <div id="categoryBar" class="category-bar"></div>
+      </div>
+
+      <form id="addForm" class="add-form" autocomplete="off" style="margin-top:12px">
+        <input id="title" class="input" placeholder="Task title (required)" required />
+        <textarea id="notes" class="input" placeholder="Notes (optional)"></textarea>
+
+        <div class="row">
+          <input id="dueDate" type="date" class="input" />
+          <input id="dueTime" type="time" class="input" />
+        </div>
+
+        <div class="row">
+          <select id="categorySelect" class="input" style="max-width:180px"></select>
+          <select id="priority" class="input" style="max-width:140px">
+            <option value="med">Priority: Medium</option>
+            <option value="low">Priority: Low</option>
+            <option value="high">Priority: High</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px">
+          <button class="btn" type="submit">Add Task</button>
+          <button id="btnAddSubQuick" type="button" class="btn ghost small">Quick subtask</button>
+        </div>
+      </form>
+
+      <div style="margin-top:14px">
+        <div class="muted" style="font-size:0.9rem">Create category</div>
+        <div class="row" style="margin-top:8px">
+          <input id="newCatName" class="input" placeholder="Category name" />
+          <input id="newCatColor" type="color" class="input" value="#7c3aed" style="width:56px;padding:6px" />
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <button id="addCatBtn" class="btn small">Add</button>
+          <button id="resetCats" class="btn ghost small">Reset defaults</button>
+        </div>
+
+        <div id="catsList" class="cats-list"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL -->
+    <main class="panel" aria-label="Tasks list">
+      <div class="top-controls">
+        <div>
+          <div class="muted" style="font-size:0.9rem">View</div>
+          <div style="display:flex; gap:8px; margin-top:6px">
+            <button class="view-btn active" id="viewAll">All</button>
+            <button class="view-btn" id="viewActive">Active</button>
+            <button class="view-btn" id="viewCompleted">Completed</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="muted" style="font-size:0.9rem">Sort</div>
+          <select id="sortBy" class="input sort-select" style="margin-top:6px">
+            <option value="created_desc">Created (new → old)</option>
+            <option value="due_asc">Due (soon → later)</option>
+            <option value="priority_desc">Priority (high → low)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="listPanel" class="list-panel" aria-live="polite"></div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:12px; align-items:center">
+        <div class="muted" style="font-size:0.9rem">Saved in your browser (localStorage)</div>
+        <div style="display:flex; gap:8px">
+          <button id="clearCompleted" class="btn ghost small">Clear completed</button>
+          <button id="clearAll" class="btn ghost small">Clear all</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+/* Full To-Do app with categories & subtasks
+   - categories: {id,name,color}
+   - tasks: {id,title,notes,categoryId,dueTs,priority,created,done,subtasks:[{id,text,done}],order}
+   - All persisted in localStorage under key TODO_FULL_V1
+*/
+
+const STORAGE_KEY = 'TODO_FULL_V1';
+
+// State
+let categories = [];
+let tasks = [];
+let activeCategory = null; // null => All
+let viewMode = 'all'; // all | active | completed
+let sortMode = 'created_desc';
+
+// DOM refs
+const categoryBar = document.getElementById('categoryBar');
+const categorySelect = document.getElementById('categorySelect');
+const catsList = document.getElementById('catsList');
+const addForm = document.getElementById('addForm');
+const titleEl = document.getElementById('title');
+const notesEl = document.getElementById('notes');
+const dueDateEl = document.getElementById('dueDate');
+const dueTimeEl = document.getElementById('dueTime');
+const priorityEl = document.getElementById('priority');
+const listPanel = document.getElementById('listPanel');
+const newCatName = document.getElementById('newCatName');
+const newCatColor = document.getElementById('newCatColor');
+const addCatBtn = document.getElementById('addCatBtn');
+const resetCatsBtn = document.getElementById('resetCats');
+const btnAddSubQuick = document.getElementById('btnAddSubQuick');
+const viewAllBtn = document.getElementById('viewAll');
+const viewActiveBtn = document.getElementById('viewActive');
+const viewCompletedBtn = document.getElementById('viewCompleted');
+const sortSelect = document.getElementById('sortBy');
+const clearCompletedBtn = document.getElementById('clearCompleted');
+const clearAllBtn = document.getElementById('clearAll');
+
+// helpers
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify({categories,tasks})); }
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw){ setDefault(); return; }
+    const parsed = JSON.parse(raw);
+    categories = parsed.categories || [];
+    tasks = parsed.tasks || [];
+    // ensure at least one category
+    if(!categories || categories.length===0) setDefault();
+  } catch(e){ console.warn(e); setDefault(); }
+}
+function setDefault(){
+  categories = [
+    { id:'inbox', name:'Inbox', color:'#06b6d4' },
+    { id:'work', name:'Work', color:'#7c3aed' },
+    { id:'personal', name:'Personal', color:'#f97316' },
+    { id:'shopping', name:'Shopping', color:'#f59e0b' }
+  ];
+  tasks = [];
+  save();
+}
+
+// date helpers
+function parseDue(dateStr,timeStr){
+  if(!dateStr) return null;
+  const t = timeStr || '23:59';
+  const dt = new Date(dateStr + 'T' + t);
+  if(isNaN(dt)) return null;
+  return dt.getTime();
+}
+function fmtDue(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  if(d.toDateString() === now.toDateString()){
+    return 'Today ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  }
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+// finders
+function findCategory(id){ return categories.find(c=>c.id===id) || null; }
+function findTask(id){ return tasks.find(t=>t.id===id) || null; }
+
+// UI render
+function renderCategoryBar(){
+  categoryBar.innerHTML = '';
+  // All chip
+  const allChip = document.createElement('div');
+  allChip.className = 'cat-chip ' + (activeCategory === null ? 'active':'');
+  allChip.textContent = 'All';
+  allChip.addEventListener('click', ()=> { activeCategory = null; renderAll(); });
+  categoryBar.appendChild(allChip);
+
+  categories.forEach(cat=>{
+    const chip = document.createElement('div');
+    chip.className = 'cat-chip ' + (activeCategory === cat.id ? 'active':'');
+    const dot = document.createElement('div'); dot.className='cat-dot'; dot.style.background = cat.color;
+    chip.appendChild(dot);
+    const label = document.createElement('div'); label.textContent = cat.name;
+    chip.appendChild(label);
+    chip.addEventListener('click', ()=> {
+      activeCategory = (activeCategory === cat.id ? null : cat.id);
+      renderAll();
+      // auto-select that category in the add form
+      categorySelect.value = activeCategory || categories[0].id;
+    });
+    categoryBar.appendChild(chip);
+  });
+}
+
+function renderCategorySelect(){
+  categorySelect.innerHTML = '';
+  categories.forEach(c=>{
+    const op = document.createElement('option'); op.value = c.id; op.textContent = c.name;
+    categorySelect.appendChild(op);
+  });
+  // if viewing a category, auto-select it
+  if(activeCategory) categorySelect.value = activeCategory;
+}
+
+function renderCatsList(){
+  catsList.innerHTML = '';
+  categories.forEach(cat=>{
+    const row = document.createElement('div'); row.className = 'cat-row';
+    const left = document.createElement('div'); left.className='left';
+    const dot = document.createElement('div'); dot.className='cat-dot'; dot.style.background = cat.color;
+    left.appendChild(dot);
+    const name = document.createElement('div'); name.textContent = cat.name; name.style.fontWeight='700';
+    left.appendChild(name);
+    row.appendChild(left);
+
+    const actions = document.createElement('div'); actions.className='cat-actions';
+    const editBtn = document.createElement('button'); editBtn.className='btn small'; editBtn.textContent='Edit';
+    const delBtn = document.createElement('button'); delBtn.className='btn ghost small'; delBtn.textContent='Delete';
+    actions.appendChild(editBtn); actions.appendChild(delBtn);
+    row.appendChild(actions);
+
+    editBtn.addEventListener('click', ()=> {
+      const newName = prompt('Category name:', cat.name);
+      if(newName === null) return;
+      const newColor = prompt('Category color (hex):', cat.color);
+      if(newName.trim()) cat.name = newName.trim();
+      if(newColor && /^#/.test(newColor)) cat.color = newColor;
+      save(); renderAll();
+    });
+    delBtn.addEventListener('click', ()=> {
+      if(!confirm('Delete category? Tasks will move to the first category.')) return;
+      const idx = categories.findIndex(c=>c.id===cat.id);
+      categories.splice(idx,1);
+      const fallback = categories[0];
+      tasks.forEach(t=> { if(t.categoryId === cat.id) t.categoryId = fallback ? fallback.id : null; });
+      save(); renderAll();
+    });
+
+    catsList.appendChild(row);
+  });
+}
+
+function renderTaskList(){
+  listPanel.innerHTML = '';
+  // group tasks by category
+  const groups = {};
+  categories.forEach(c=> groups[c.id] = []);
+  tasks.forEach(t => {
+    if(!groups[t.categoryId]) t.categoryId = categories[0].id;
+    groups[t.categoryId].push(t);
+  });
+
+  // decide sort/filter function
+  const viewFilter = arr => {
+    if(viewMode === 'active') return arr.filter(x => !x.done);
+    if(viewMode === 'completed') return arr.filter(x => x.done);
+    return arr;
+  };
+  const sortFn = (a,b) => {
+    if(sortMode === 'created_desc') return b.created - a.created;
+    if(sortMode === 'due_asc'){
+      if(!a.dueTs && !b.dueTs) return 0;
+      if(!a.dueTs) return 1;
+      if(!b.dueTs) return -1;
+      return a.dueTs - b.dueTs;
+    }
+    if(sortMode === 'priority_desc'){
+      const ord = { high:3, med:2, low:1 };
+      return (ord[b.priority||'med'] - ord[a.priority||'med']);
+    }
+    return b.created - a.created;
+  };
+
+  categories.forEach(cat=>{
+    let items = groups[cat.id] || [];
+    items = viewFilter(items);
+    if(activeCategory && activeCategory !== cat.id) items = []; // filter by active category
+    // sort
+    items.sort(sortFn);
+
+    // skip empty categories when viewing single category? We'll show them anyway but collapsed.
+    const section = document.createElement('div'); section.className='category-section';
+    const header = document.createElement('div'); header.className='category-header';
+    const title = document.createElement('div'); title.className='category-title';
+    const dot = document.createElement('div'); dot.className='cat-dot'; dot.style.background = cat.color;
+    title.appendChild(dot);
+    const name = document.createElement('div'); name.textContent = cat.name + (items.length ? ` • ${items.length}` : '');
+    title.appendChild(name);
+    header.appendChild(title);
+
+    const right = document.createElement('div');
+    const collapseBtn = document.createElement('button'); collapseBtn.className='collapse-btn'; collapseBtn.textContent='Toggle';
+    right.appendChild(collapseBtn);
+    header.appendChild(right);
+    section.appendChild(header);
+
+    const container = document.createElement('div'); container.style.padding='8px';
+    container.style.display = items.length ? 'block' : 'none';
+
+    // tasks in this category
+    items.forEach(task=>{
+      const tEl = document.createElement('div'); tEl.className='task'; tEl.dataset.id = task.id;
+
+      const leftcol = document.createElement('div'); leftcol.className='leftcol';
+      const chk = document.createElement('div'); chk.className = 'chk' + (task.done ? ' checked':''); chk.textContent = task.done ? '✔' : '';
+      leftcol.appendChild(chk);
+      tEl.appendChild(leftcol);
+
+      const content = document.createElement('div'); content.className='content';
+      const titleDiv = document.createElement('div'); titleDiv.className='title'; titleDiv.textContent = task.title;
+      content.appendChild(titleDiv);
+
+      const meta = document.createElement('div'); meta.className='meta';
+      if(task.notes) {
+        const note = document.createElement('div'); note.textContent = task.notes; note.style.color = 'var(--muted)'; meta.appendChild(note);
+      }
+      if(task.dueTs){
+        const due = document.createElement('div'); due.textContent = 'Due: ' + fmtDue(task.dueTs); due.style.color='var(--muted)'; meta.appendChild(due);
+      }
+      if(task.priority){
+        const p = document.createElement('div'); p.textContent = 'Priority: ' + task.priority.toUpperCase(); p.style.color='var(--muted)'; meta.appendChild(p);
+      }
+      content.appendChild(meta);
+
+      // subtasks
+      if(task.subtasks && task.subtasks.length){
+        const subWrap = document.createElement('div'); subWrap.className='subtasks';
+        task.subtasks.forEach(st => {
+          const s = document.createElement('div'); s.className='subtask';
+          const sChk = document.createElement('div'); sChk.className = 'chk' + (st.done ? ' checked':''); sChk.textContent = st.done ? '✔' : '';
+          const sTxt = document.createElement('div'); sTxt.textContent = st.text; sTxt.style.flex='1'; sTxt.style.color = st.done ? 'var(--muted)' : 'inherit';
+          const sDel = document.createElement('button'); sDel.className='action-btn'; sDel.textContent='✖';
+          s.appendChild(sChk); s.appendChild(sTxt); s.appendChild(sDel);
+          subWrap.appendChild(s);
+
+          sChk.addEventListener('click', ()=> {
+            st.done = !st.done; save(); renderAll();
+          });
+          sDel.addEventListener('click', ()=> {
+            if(!confirm('Delete subtask?')) return;
+            task.subtasks = task.subtasks.filter(x=>x.id!==st.id);
+            save(); renderAll();
+          });
+        });
+        content.appendChild(subWrap);
+      }
+
+      // add subtask inline button
+      const actions = document.createElement('div'); actions.className='actions';
+      const addSubBtn = document.createElement('button'); addSubBtn.className='action-btn'; addSubBtn.textContent='+';
+      addSubBtn.title = 'Add subtask';
+      const editBtn = document.createElement('button'); editBtn.className='action-btn'; editBtn.textContent='✎';
+      editBtn.title = 'Edit task';
+      const delBtn = document.createElement('button'); delBtn.className='action-btn'; delBtn.textContent='🗑';
+      delBtn.title = 'Delete task';
+      actions.appendChild(addSubBtn); actions.appendChild(editBtn); actions.appendChild(delBtn);
+
+      tEl.appendChild(content);
+      tEl.appendChild(actions);
+
+      // event handlers
+      chk.addEventListener('click', ()=> {
+        task.done = !task.done; save(); renderAll();
+      });
+      addSubBtn.addEventListener('click', ()=> {
+        const text = prompt('Subtask text:');
+        if(text && text.trim()){
+          task.subtasks = task.subtasks || [];
+          task.subtasks.push({ id: uid(), text: text.trim(), done:false });
+          // subtasks inherit category implicitly (no separate category field)
+          save(); renderAll();
+        }
+      });
+      editBtn.addEventListener('click', ()=> {
+        // simple edit modal via prompts (keeps UI code shorter)
+        const newTitle = prompt('Edit task title:', task.title);
+        if(newTitle === null) return;
+        task.title = newTitle.trim() || task.title;
+        const newNotes = prompt('Edit notes (leave blank to clear):', task.notes || '');
+        if(newNotes !== null) task.notes = newNotes.trim();
+        const newDue = prompt('Edit due (YYYY-MM-DD HH:MM) or blank to clear:', task.dueTs ? new Date(task.dueTs).toISOString().slice(0,16).replace('T',' ') : '');
+        if(newDue !== null){
+          if(newDue.trim() === '') task.dueTs = null;
+          else {
+            const iso = newDue.trim().replace(' ', 'T');
+            const dt = new Date(iso);
+            if(!isNaN(dt)) task.dueTs = dt.getTime();
+          }
+        }
+        // allow changing category
+        const catNames = categories.map(c=>c.name).join(', ');
+        const newCat = prompt('Category name (existing): ' + catNames, findCategory(task.categoryId)?.name || '');
+        if(newCat !== null){
+          const found = categories.find(c=>c.name.toLowerCase() === newCat.trim().toLowerCase());
+          if(found) task.categoryId = found.id;
+        }
+        save(); renderAll();
+      });
+      delBtn.addEventListener('click', ()=> {
+        if(!confirm('Delete task?')) return;
+        tasks = tasks.filter(x=>x.id!==task.id); save(); renderAll();
+      });
+
+      container.appendChild(tEl);
+    });
+
+    section.appendChild(container);
+    listPanel.appendChild(section);
+
+    // collapse toggle
+    collapseBtn.addEventListener('click', ()=> {
+      container.style.display = container.style.display === 'none' ? 'block' : 'none';
+    });
+  });
+}
+
+// add task handler
+addForm.addEventListener('submit', function(e){
+  e.preventDefault();
+  const title = titleEl.value.trim();
+  if(!title) { titleEl.focus(); return; }
+  const notes = notesEl.value.trim();
+  const due = parseDue(dueDateEl.value, dueTimeEl.value);
+  const catId = categorySelect.value || categories[0].id;
+  const pr = priorityEl.value || 'med';
+  const t = {
+    id: uid(),
+    title, notes,
+    categoryId: catId,
+    dueTs: due,
+    priority: pr,
+    created: Date.now(),
+    done: false,
+    subtasks: [],
+    order: tasks.length ? Math.max(...tasks.map(x=>x.order||0))+1 : 1
+  };
+  tasks.push(t);
+  save();
+  addForm.reset();
+  // if user had activeCategory, keep selection next time
+  if(activeCategory) categorySelect.value = activeCategory;
+  renderAll();
+  titleEl.focus();
+});
+
+// quick add subtask (adds to most recent task in selected category)
+btnAddSubQuick.addEventListener('click', ()=>{
+  const text = prompt('Quick subtask text:');
+  if(!text) return;
+  const catId = categorySelect.value || categories[0].id;
+  // find latest created task in that category
+  const candidate = tasks.filter(t=>t.categoryId===catId).sort((a,b)=>b.created - a.created)[0];
+  if(!candidate){
+    if(!confirm('No task in this category. Create a new task with that subtask?')) return;
+    const t = {
+      id: uid(),
+      title: text.slice(0,40),
+      notes: '',
+      categoryId: catId,
+      dueTs: null,
+      priority: 'med',
+      created: Date.now(),
+      done: false,
+      subtasks: [{ id: uid(), text: text.trim(), done:false }],
+      order: tasks.length ? Math.max(...tasks.map(x=>x.order||0))+1 : 1
+    };
+    tasks.push(t); save(); renderAll(); return;
+  }
+  candidate.subtasks = candidate.subtasks || [];
+  candidate.subtasks.push({ id: uid(), text: text.trim(), done:false });
+  save(); renderAll();
+});
+
+// add category
+addCatBtn.addEventListener('click', ()=>{
+  const name = newCatName.value.trim();
+  const color = newCatColor.value || '#7c3aed';
+  if(!name) { newCatName.focus(); return; }
+  // prevent same name
+  if(categories.some(c=>c.name.toLowerCase() === name.toLowerCase())) { alert('Category exists'); return; }
+  const id = uid();
+  categories.push({ id, name, color });
+  newCatName.value = '';
+  save(); renderAll();
+});
+
+// reset defaults
+resetCatsBtn.addEventListener('click', ()=>{
+  if(!confirm('Reset categories to defaults?')) return;
+  setDefault();
+  // move tasks to first category if necessary
+  tasks.forEach(t=> { if(!findCategory(t.categoryId)) t.categoryId = categories[0].id; });
+  save(); renderAll();
+});
+
+// view toggles
+viewAllBtn.addEventListener('click', ()=> { viewMode='all'; updateViewButtons(); renderAll(); });
+viewActiveBtn.addEventListener('click', ()=> { viewMode='active'; updateViewButtons(); renderAll(); });
+viewCompletedBtn.addEventListener('click', ()=> { viewMode='completed'; updateViewButtons(); renderAll(); });
+function updateViewButtons(){
+  viewAllBtn.classList.toggle('active', viewMode==='all');
+  viewActiveBtn.classList.toggle('active', viewMode==='active');
+  viewCompletedBtn.classList.toggle('active', viewMode==='completed');
+}
+
+// sort
+sortSelect.addEventListener('change', ()=> { sortMode = sortSelect.value; renderAll(); });
+
+// clear actions
+clearCompletedBtn.addEventListener('click', ()=>{
+  if(!confirm('Remove all completed tasks?')) return;
+  tasks = tasks.filter(t=>!t.done); save(); renderAll();
+});
+clearAllBtn.addEventListener('click', ()=>{
+  if(!confirm('Clear ALL tasks?')) return;
+  tasks = []; save(); renderAll();
+});
+
+// initial render
+function renderAll(){
+  renderCategoryBar();
+  renderCategorySelect();
+  renderCatsList();
+  renderTaskList();
+}
+function renderCatsList(){ /* reuse earlier defined function signature — left here for readability */ renderCatsList_internal(); }
+function renderCatsList_internal(){
+  catsList.innerHTML = '';
+  categories.forEach(cat=>{
+    const row = document.createElement('div'); row.className='cat-row';
+    const left = document.createElement('div'); left.className='left';
+    const dot = document.createElement('div'); dot.className='cat-dot'; dot.style.background = cat.color;
+    left.appendChild(dot);
+    const name = document.createElement('div'); name.textContent = cat.name; name.style.fontWeight='700';
+    left.appendChild(name);
+    row.appendChild(left);
+
+    const actions = document.createElement('div'); actions.className='cat-actions';
+    const editBtn = document.createElement('button'); editBtn.className='btn small'; editBtn.textContent='Edit';
+    const delBtn = document.createElement('button'); delBtn.className='btn ghost small'; delBtn.textContent='Delete';
+    actions.appendChild(editBtn); actions.appendChild(delBtn);
+    row.appendChild(actions);
+
+    editBtn.addEventListener('click', ()=> {
+      const newName = prompt('Category name:', cat.name);
+      if(newName === null) return;
+      const newColor = prompt('Category color (hex):', cat.color);
+      if(newName.trim()) cat.name = newName.trim();
+      if(newColor && /^#/.test(newColor)) cat.color = newColor;
+      save(); renderAll();
+    });
+    delBtn.addEventListener('click', ()=> {
+      if(!confirm('Delete category? Tasks will move to the first category.')) return;
+      const idx = categories.findIndex(c=>c.id===cat.id);
+      categories.splice(idx,1);
+      const fallback = categories[0];
+      tasks.forEach(t=> { if(t.categoryId === cat.id) t.categoryId = fallback ? fallback.id : null; });
+      save(); renderAll();
+    });
+
+    catsList.appendChild(row);
+  });
+}
+
+// load data and init UI
+load();
+renderAll();
+// ensure add form category select has a sensible default
+if(categorySelect.options.length) categorySelect.value = activeCategory || categories[0].id;
+
+/* UX niceties */
+titleEl.focus();
+
+// persist on unload
+window.addEventListener('beforeunload', ()=> save());
+</script>
+</body>
+</html>
